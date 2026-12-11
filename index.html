@@ -260,6 +260,11 @@
     border-radius: var(--r-lg); background: var(--paper); border: 1px solid var(--line); transition: border-color 0.15s, background 0.4s;
   }
   .entry:hover { border-color: var(--hover-line); }
+  .entry[data-reorder-id] { cursor: grab; user-select: none; -webkit-touch-callout: none; }
+  .entry.is-reordering { cursor: grabbing; border-color: var(--point-deep); background: var(--point-soft); box-shadow: 0 2px 8px #0002; }
+  .entry[data-reorder-id]:focus-visible { outline: 2px solid var(--point-deep); outline-offset: -2px; }
+  .category-section + .category-section { margin-top: 16px; }
+  .category-section > .sub-title { margin: 0 4px 8px; }
   .entry.just-added { background: var(--point-soft); }
   .entry.excluded .entry-amount { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
   .ex-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 99px; background: var(--cream); color: var(--muted); font-size: 10px; vertical-align: 1px; }
@@ -977,7 +982,7 @@
           <input id="entryInput" type="text" placeholder="어제 떡볶이 8000, 노트북 120만원 3개월 할부" aria-label="내역 입력" />
           <button class="btn-primary" id="addBtn"><span>기록</span><span class="arrow-dot" id="arrowAdd"></span></button>
         </div>
-        <div class="hint" id="hint">+3만원은 수입, "3개월 할부", "4명 n빵"도 돼요</div>
+        <div class="hint" id="hint">수입은 +3만원, 지출은 -3만원처럼 적어도 돼요. 할부·n빵도 가능해요.</div>
       </div>
     </div>
 
@@ -1011,7 +1016,8 @@
   </div>
 </div>
 
-<datalist id="catList"></datalist>
+<datalist id="expenseCatList"></datalist>
+<datalist id="incomeCatList"></datalist>
 
 <!-- ============ 팝업: 내역 수정 ============ -->
 <div class="modal-overlay" id="editModal">
@@ -1024,7 +1030,7 @@
       <label class="field"><span>날짜</span><input type="date" id="editDate" class="modal-input" /></label>
       <label class="field full-col"><span>내용</span><input type="text" id="editDesc" class="modal-input" /></label>
       <label class="field"><span>금액</span><input type="number" id="editAmount" class="modal-input" /></label>
-      <label class="field"><span>카테고리</span><input type="text" id="editCategory" class="modal-input" list="catList" oninput="toggleEditFx()" /></label>
+      <label class="field"><span id="editCategoryLabel">지출 카테고리</span><input type="text" id="editCategory" class="modal-input" list="expenseCatList" oninput="toggleEditFx()" /></label>
       <div class="edit-fx full-col" id="editFxRow" hidden>
         <label class="field"><span>받은 외화</span><input type="number" step="any" min="0" id="editFxAmt" class="modal-input" placeholder="9720" /></label>
         <label class="field"><span>통화</span><select id="editFxCur" class="modal-input"></select></label>
@@ -1331,7 +1337,7 @@
   <div class="modal-content">
     <h3 class="modal-title">드디어 샀군요!</h3>
     <input type="date" id="purchaseDate" class="modal-input" />
-    <input type="text" id="purchaseCat" class="modal-input" list="catList" placeholder="카테고리 (예: 쇼핑)" />
+        <input type="text" id="purchaseCat" class="modal-input" list="expenseCatList" placeholder="카테고리 (예: 쇼핑)" />
     <div class="modal-btns">
       <button class="modal-btn btn-cancel" onclick="closeModal('purchaseModal')">취소</button>
       <button class="modal-btn btn-save" onclick="confirmPurchase()">가계부로 옮기기</button>
@@ -1659,6 +1665,8 @@ function initSettings() {
   $("searchClear").addEventListener("click", () => { $("searchInput").value = ""; renderList(); $("searchInput").focus(); });
   $("addBtn").addEventListener("click", handleAdd);
   $("entryInput").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) handleAdd(); });
+  $("editType").addEventListener("change", () => updateEditCategory(true));
+  initEntryReorder();
 
   document.querySelectorAll(".modal-overlay").forEach(ov => ov.addEventListener("click", (e) => { if (e.target === ov) closeModal(ov.id); }));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && modalStack.length) closeModal(modalStack[modalStack.length - 1]); });
@@ -1723,11 +1731,24 @@ const saveRecv = () => persist(KEYS.recv, receivables);
 const saveSettings = () => persist(KEYS.settings, settings);
 const savePoints = () => persist(KEYS.points, pointLogs);
 
-function allCategories() {
-  const used = [...entries.map(e => e.category), ...fixedExpenses.map(f => f.cat), ...Object.keys(budgets.cats || {})];
-  return [...new Set([...EXPENSE_CATS, SAVING_CAT, "투자", ...INCOME_CATS, ...used])].filter(Boolean);
+function categoryListId(type) { return type === "income" ? "incomeCatList" : "expenseCatList"; }
+function typeLabel(type) { return type === "income" ? "수입" : "지출"; }
+function usedCategories(type) {
+  const cats = new Map();
+  entries.forEach(e => { if (e.type === type && e.category) cats.set(e.category, (cats.get(e.category) || 0) + 1); });
+  fixedExpenses.forEach(f => { if (f.type === type && f.cat && !cats.has(f.cat)) cats.set(f.cat, 0); });
+  if (type === "expense") Object.keys(budgets.cats || {}).forEach(c => { if (!cats.has(c)) cats.set(c, 0); });
+  return cats;
 }
-function refreshCatList() { $("catList").innerHTML = allCategories().map(c => `<option value="${escapeAttr(c)}"></option>`).join(""); }
+function refreshCatList() {
+  const expenseDefaults = [...EXPENSE_CATS, ...SAVE_CATS, "환전"];
+  for (const type of ["expense", "income"]) {
+    const defaults = type === "income" ? INCOME_CATS : expenseDefaults;
+    const opposite = type === "income" ? expenseDefaults : INCOME_CATS;
+    const used = [...usedCategories(type).keys()].filter(c => !opposite.includes(c));
+    $(categoryListId(type)).innerHTML = [...new Set([...defaults, ...used])].map(c => `<option value="${escapeAttr(c)}"></option>`).join("");
+  }
+}
 
 // =====================================================================
 // 자동 입력 해석
@@ -1735,7 +1756,7 @@ function refreshCatList() { $("catList").innerHTML = allCategories().map(c => `<
 const AMOUNT_CORE = String.raw`(?:\d[\d,]*(?:\.\d+)?\s*[만천백]\s*)+(?:\d[\d,]*)?|\d[\d,]*(?:\.\d+)?`;
 const RE_WON = new RegExp(`(${AMOUNT_CORE})\\s*원`);
 const RE_WON_G = new RegExp(`(${AMOUNT_CORE})\\s*원|(?:^|\\s)[일이삼사오육칠팔구]*[십백천만][일이삼사오육칠팔구십백천만]*\\s*원`, "g");
-const RE_HAN_WON = /(^|[\s\d])([일이삼사오육칠팔구]*[십백천만][일이삼사오육칠팔구십백천만]*)\s*원/;
+const RE_HAN_WON = /(^|[\s\d+＋−－-])([일이삼사오육칠팔구]*[십백천만][일이삼사오육칠팔구십백천만]*)\s*원/;
 const COUNTER = /^\s*(시간|시|분|초|개월|개|번|명|회|살|세|층|인분|잔|장|병|권|박|일|월|년|주|키로|kg|g|km|ml|l|%|퍼|등|위|호|cm|mm|평|대|켤레|벌|마리|통|봉|팩|캔|알|줄|판|세트|인|기|차|학년|교시|레벨)/i;
 
 function digitsToNumber(str) {
@@ -1766,9 +1787,26 @@ function inferYear(m, d) {
   return (new Date(y, m - 1, d) - today) / 86400000 > 92 ? y - 1 : y;
 }
 
-const RE_GIVE = /드림|드렸|줬|주었|보냄|보냈|선물|송금|납부|냄|냈/;
+const RE_SEND = /줬|주었|주신|보냄|보냈|송금|(?:^|\s)준(?=\s|$)/;
+const RE_PAY = /드림|드렸|납부|지불|(?<!보)[냄냈]/;
+const RE_RECEIVE = /받음|받았|받은|받아|들어옴|들어왔|들어온/;
+const RE_OTHER_SENDER = /(?:^|\s)[가-힣]{2,}[이가](?=\s|$)|내게|나에게|나한테|저에게|저한테|내\s*계좌로/;
+const RE_OWN_SENDER = /(?:^|\s)(?:내가|제가|우리가|저희가)(?=\s|$)/;
+const RE_REFUND = /환불|환급|(?:결제|승인|구매)\s*취소/;
+const RE_SELL = /판매\s*(?:했|함|완료|수익)|팔았|팔음|팔림|팔아/;
 const RE_BUY = /샀|구매|결제|지출|소비|씀|썼/;
-const RE_INCOME = /입금|월급|급여|알바비|용돈|받음|받았|받은|수입|보너스|상여|성과급|환급|환불|판매|팔았|팔음|팔림|이자|캐시백|페이백|부수입|들어옴|들어왔|정산/;
+const RE_INCOME = /입금|월급(?!날|일|에서)|급여(?!일|에서)|알바비|용돈(?!으로|에서)|수입|보너스|상여|성과급|장학금|지원금|이자|캐시백|페이백|정산|판매(?!점|처|원)/;
+
+function transactionDirection(text) {
+  if (RE_REFUND.test(text) || RE_RECEIVE.test(text) || RE_SELL.test(text)) return "income";
+  if (RE_PAY.test(text) || RE_BUY.test(text)) return "expense";
+  if (!RE_SEND.test(text)) return null;
+  return RE_OTHER_SENDER.test(text) && !RE_OWN_SENDER.test(text) ? "income" : "expense";
+}
+
+function amountSign(text, index) {
+  return text.slice(0, index).match(/(?<![^\s(,:])[+＋−－-]\s*$/);
+}
 const FILLER = new Set(("소비 지출 씀 썼음 썼어 썼다 썼어요 결제 결제함 결제했음 샀음 샀어 샀다 샀어요 구매 구매함 대충 " +
   "입금 입금됨 받음 받았음 받았어 받았다 받았어요 들어옴 들어왔음 들어왔다 들어왔어 드림 드렸음 드렸어 드렸다 " +
   "줬음 줬어 줬다 보냄 보냈음 보냈어 냄 냈음 짜리 함 했음 완료 총 쯤 정도 오늘 어제 그제 그저께 엊그제 할부 일시불").split(" "));
@@ -1795,7 +1833,7 @@ const INCOME_RULES = [
   ["급여", /월급|급여|알바비|상여|보너스|성과급|주휴/],
   ["용돈", /용돈/],
   ["환급/이자", /이자|환급|환불|캐시백|페이백|취소/],
-  ["부수입", /중고|판매|팔았|팔음|팔림|부업|당근|번개장터|정산|리워드|앱테크|원고료|강의료/],
+  ["부수입", /중고|판매|팔았|팔음|팔림|팔아|부업|당근|번개장터|정산|리워드|앱테크|원고료|강의료/],
 ];
 
 function lookupLearned(description, fullText) {
@@ -1809,7 +1847,7 @@ function lookupLearned(description, fullText) {
 function categorize(text, type) {
   const lower = " " + String(text).toLowerCase() + " ";
   const hit = lookupLearned(text, text);
-  if (hit) return { category: hit.category, type: hit.type || type };
+  if (hit && (!hit.type || hit.type === type)) return { category: hit.category, type };
   if (type === "expense") return { category: (EXPENSE_RULES.find(([, re]) => re.test(lower)) || ["기타"])[0], type };
   return { category: (INCOME_RULES.find(([, re]) => re.test(lower)) || ["기타수입"])[0], type };
 }
@@ -1860,22 +1898,30 @@ function parseOne(raw, ctx = {}) {
   // N빵: "4명 n빵", "n빵 4명", "1/n", "더치페이", "반띵"
   let split = null;
   const sm = text.match(/n빵|엔빵|1\s*\/\s*n|더치\s*페이|더치|나눠\s*냄|나눠\s*냈|반띵|반반/i);
-  if (sm && RE_GIVE.test(text)) text = text.replace(sm[0], " "); // "n빵 3만원 보냄" = 내 몫만 보낸 것
-  else if (sm) {
+  if (sm) {
     text = text.replace(sm[0], " ");
-    const pm = text.match(/(\d{1,2})\s*명(?:이서)?/);
-    let people = pm ? +pm[1] : (/반띵|반반/.test(sm[0]) ? 2 : 0);
-    if (pm) text = text.replace(pm[0], " ");
-    if (!people) throw new Error("몇 명이서 나눴는지 적어주세요 (예: 회식 12만원 4명 n빵)");
-    if (people < 2) throw new Error("n빵은 2명 이상일 때만 돼요.");
-    split = { people };
+    // 이미 보냈거나 받은 정산액은 한 건으로 기록해요.
+    if (!RE_SEND.test(text) && !RE_PAY.test(text) && !RE_RECEIVE.test(text)) {
+      const pm = text.match(/(\d{1,2})\s*명(?:이서)?/);
+      const people = pm ? +pm[1] : (/반띵|반반/.test(sm[0]) ? 2 : 0);
+      if (pm) text = text.replace(pm[0], " ");
+      if (!people) throw new Error("몇 명이서 나눴는지 적어주세요 (예: 회식 12만원 4명 n빵)");
+      if (people < 2) throw new Error("n빵은 2명 이상일 때만 돼요.");
+      split = { people };
+    }
   }
   const original = text;
 
   // '원' 붙은 금액 먼저 (날짜보다 먼저 — "1.2만원"이 날짜로 읽히지 않게)
-  let amount = 0, m;
-  if ((m = text.match(RE_WON))) { amount = digitsToNumber(m[1]); text = text.replace(m[0], " "); }
-  else if ((m = text.match(RE_HAN_WON))) { amount = hangulToNumber(m[2]); text = text.replace(m[0], m[1] + " "); }
+  let amount = 0, signType = null, m;
+  const readAmount = (match, value, offset = 0) => {
+    const start = match.index + offset, sign = amountSign(text, start);
+    if (sign) signType = /^[+＋]/.test(sign[0]) ? "income" : "expense";
+    amount = value;
+    text = text.slice(0, sign ? sign.index : start) + " " + text.slice(match.index + match[0].length);
+  };
+  if ((m = text.match(RE_WON))) readAmount(m, digitsToNumber(m[1]));
+  else if ((m = text.match(RE_HAN_WON))) readAmount(m, hangulToNumber(m[2]), m[1].length);
 
   // 날짜
   let date = null, explicitDate = false;
@@ -1910,39 +1956,33 @@ function parseOne(raw, ctx = {}) {
       if (!/[만천백]\s*$/.test(mm[0]) && COUNTER.test(after)) continue;
       pick = mm;
     }
-    if (pick && digitsToNumber(pick[1]) >= 10) { amount = digitsToNumber(pick[1]); text = text.slice(0, pick.index) + " " + text.slice(pick.index + pick[0].length); }
+    if (pick && digitsToNumber(pick[1]) >= 10) readAmount(pick, digitsToNumber(pick[1]));
   }
   if (!(amount > 0)) throw new Error("금액을 못 찾았어요. 숫자로 적어주세요 (예: 4500원, 1.2만원, 만원)");
 
   // 수입/지출
   const lower = original.toLowerCase();
-  let type = "expense";
-  const giving = RE_GIVE.test(lower);
-  if (!giving && !RE_BUY.test(lower) && RE_INCOME.test(lower)) type = "income";
-  if (giving) split = null; // 내 몫을 보낸 거면 그냥 지출
-
-  // +금액 → 수입, -금액 → 지출 (부호가 제일 우선)
-  const signType = /(^|[\s(,:])\+\s*\d/.test(original) ? "income" : /(^|[\s(,:])[-−]\s*\d/.test(original) ? "expense" : null;
-  if (signType) type = signType;
+  const direction = signType || (split || installment ? "expense" : transactionDirection(lower));
   let description = text.replace(/(^|\s)[+\-−](?=\s|$)/g, " ").split(/\s+/).filter(Boolean)
     .map(t => t.replace(/^[+\-−]+|[+\-−]+$/g, "").replace(/짜리$/, "").replace(/(.{2,})에서$/, "$1"))
     .filter(t => t && !FILLER.has(t)).join(" ").trim();
 
-  let category;
   const hit = !forced ? lookupLearned(description, original) : null;
-  if (forced) category = forced;
-  else if (hit) { category = hit.category; if (hit.type && !signType) type = hit.type; if (signType && hit.type && hit.type !== signType) category = null; }
-  if (category === null) category = type === "income" ? (INCOME_RULES.find(([, re]) => re.test(lower)) || ["기타수입"])[0] : (EXPENSE_RULES.find(([, re]) => re.test(" " + lower + " ")) || ["기타"])[0];
-  else if (category === undefined && type === "expense") category = (giving && /용돈|선물/.test(lower)) ? "선물/용돈" : (EXPENSE_RULES.find(([, re]) => re.test(" " + lower + " ")) || ["기타"])[0];
-  else if (category === undefined) category = (INCOME_RULES.find(([, re]) => re.test(lower)) || ["기타수입"])[0];
-  if (category === "기타" && !forced && !hit && FOOD_TAIL.test(description.split(" ").pop() || "")) category = "식비";
+  const type = direction || hit?.type || (RE_INCOME.test(lower) ? "income" : "expense");
+  const compatibleHit = hit && (!hit.type || hit.type === type) ? hit : null;
+  let category = forced || compatibleHit?.category;
+  if (!category && type === "income") category = (INCOME_RULES.find(([, re]) => re.test(lower)) || ["기타수입"])[0];
+  if (!category && type === "expense") {
+    category = /용돈|선물/.test(lower) ? "선물/용돈" : (EXPENSE_RULES.find(([, re]) => re.test(" " + lower + " ")) || ["기타"])[0];
+    if (category === "기타" && FOOD_TAIL.test(description.split(" ").pop() || "")) category = "식비";
+  }
   if (!description) description = sm ? "n빵 정산" : category;
   if (type === "income") { installment = 0; split = null; }
   return { type, date, description, amount, category, explicitDate, forced, installment, split };
 }
 
 function splitSegments(raw) {
-  const parts = raw.split(/\s*(?:,(?!\d{3}(?!\d))|，|\+(?!\s*\d)|\s그리고\s)\s*/).map(s => s.trim()).filter(Boolean);
+  const parts = raw.split(/\s*(?:,(?!\d{3}(?!\d))|，|\+(?!\s*(?:\d|[일이삼사오육칠팔구십백천만]+\s*원))|\s그리고\s)\s*/).map(s => s.trim()).filter(Boolean);
   const out = [];
   for (const p of parts) {
     const ms = [...p.matchAll(RE_WON_G)];
@@ -2038,10 +2078,12 @@ function handleAdd() {
   if (parsed.length === 1) {
     const e = first;
     const label = e.installment ? e.description.replace(/ \(할부 \d+\/\d+\)$/, "") : e.description;
-    setHintHTML(`${escapeHtml(dateNote(e))}${escapeHtml(label)} · ${escapeHtml(e.category)} · ${e.type === "income" ? "+" : ""}${fmtWon(parsed[0].split ? e.amount : parsed[0].amount)} 기록했어요${escapeHtml(noteText)} <button class="hint-link fix" onclick="openEditModal('${e.id}')">고치기</button>`, "ok");
+    const direction = e.type === "income" ? "수입 +" : "지출 -";
+    setHintHTML(`${escapeHtml(dateNote(e))}${escapeHtml(label)} · ${escapeHtml(e.category)} · ${direction}${fmtWon(parsed[0].split ? e.amount : parsed[0].amount)} 기록했어요${escapeHtml(noteText)} <button class="hint-link fix" onclick="openEditModal('${e.id}')">고치기</button>`, "ok");
   } else {
-    const total = parsed.reduce((s, p) => s + p.amount, 0);
-    setHintHTML(`${parsed.length}건 · ${fmtWon(total)} 기록했어요${escapeHtml(noteText)}: ` + added.filter((e, i) => !e.installment || e.installment.i === 1).map(e => `<button class="hint-link" onclick="openEditModal('${e.id}')">${escapeHtml(e.description)}</button>`).join(", ") + " (누르면 고칠 수 있어요)", "ok");
+    const incomeCount = parsed.filter(p => p.type === "income").length;
+    const counts = [incomeCount && `수입 ${incomeCount}건`, incomeCount < parsed.length && `지출 ${parsed.length - incomeCount}건`].filter(Boolean).join(" · ");
+    setHintHTML(`${counts} 기록했어요${escapeHtml(noteText)}: ` + added.filter(e => !e.installment || e.installment.i === 1).map(e => `<button class="hint-link" onclick="openEditModal('${e.id}')">${escapeHtml(e.description)}</button>`).join(", ") + " (누르면 고칠 수 있어요)", "ok");
   }
   renderAll();
   setTimeout(() => { justAddedIds = []; document.querySelectorAll(".entry.just-added").forEach(el => el.classList.remove("just-added")); }, 1800);
@@ -2154,12 +2196,22 @@ function openEditModal(id) {
   $("editFxCur").innerHTML = Object.entries(CURRENCIES).filter(([k]) => k !== "KRW").map(([k, c]) => `<option value="${k}">${c.unit} (${k})</option>`).join("");
   $("editFxCur").value = entry.fxGot ? entry.fxGot.cur : et && et.cur !== "KRW" ? et.cur : "JPY";
   $("editFxAmt").value = entry.fxGot ? entry.fxGot.amt : "";
-  toggleEditFx();
+  updateEditCategory();
   $("editTripField").style.display = trips.length ? "" : "none";
   $("editTrip").innerHTML = `<option value="">여행 아님</option>` + trips.map(t => `<option value="${escapeAttr(t.id)}" ${entry.tripId === t.id ? "selected" : ""}>✈ ${escapeHtml(t.name)}</option>`).join("");
   openModal("editModal");
 }
 function toggleEditFx() { $("editFxRow").hidden = $("editCategory").value.trim() !== "환전"; }
+function updateEditCategory(reclassify = false) {
+  const type = $("editType").value, input = $("editCategory");
+  input.setAttribute("list", categoryListId(type));
+  $("editCategoryLabel").textContent = `${typeLabel(type)} 카테고리`;
+  if (reclassify) {
+    const original = entries.find(e => e.id === currentEditId);
+    input.value = original?.type === type ? original.category : categorize($("editDesc").value, type).category;
+  }
+  toggleEditFx();
+}
 // 카테고리가 '환전'이면 받은 외화도 저장 (여행에 붙어 있으면 그 여행 환전 기록과 이어줘요)
 function applyEditFx(entry) {
   if (entry.category !== "환전") { delete entry.fxGot; return; }
@@ -2187,7 +2239,7 @@ function saveEditEntry() {
   const nAmt = parseInt($("editAmount").value, 10);
   if (nAmt > 0) { if (entry.fx && nAmt !== entry.amount) entry.fxLocked = true; entry.amount = nAmt; }
   const nCat = $("editCategory").value.trim();
-  if (nCat) entry.category = nCat;
+  if (nCat || entry.type !== before.type) entry.category = nCat || categorize(entry.description, entry.type).category;
   if (entry.category !== SAVING_CAT) delete entry.savingId; else linkToSaving(entry);
   if (trips.length) { const tv = $("editTrip").value; if (tv) entry.tripId = tv; else { delete entry.tripId; } }
   if ($("editIncluded").checked) delete entry.excluded; else entry.excluded = true;
@@ -2199,7 +2251,7 @@ function saveEditEntry() {
     const key = entryKey(entry.description);
     if (key) {
       learned[key] = { category: entry.category, type: entry.type }; saveLearned();
-      // 지난 내역 중 같은 이름도 조용히 같이 바꿔요 (알림 없이)
+      // 같은 수입·지출 구분으로 기록된 내역의 카테고리만 맞춰요.
       sameN = applyRuleToPast(key, entry.category, entry.type, entry.id);
     }
   }
@@ -2209,13 +2261,13 @@ function saveEditEntry() {
   const twins = before.description !== entry.description && oldKey ? entries.filter(e => e.id !== entry.id && entryKey(e.description) === oldKey) : [];
   if (twins.length) {
     const catToo = before.category !== entry.category;
-    askConfirm("같은 이름도 바꿀까요?", `'${before.description}'${pp(before.description, '이', '가')} ${twins.length}건 더 있어요.\n전부 '${entry.description}'${pp(entry.description, '으로')} 바꿀까요?${catToo ? `\n(카테고리도 ${entry.category}${pp(entry.category, '으로')})` : ""}`, `${twins.length}건 다 바꾸기`, "이것만").then(ok => {
+    askConfirm("같은 이름도 바꿀까요?", `'${before.description}'${pp(before.description, '이', '가')} ${twins.length}건 더 있어요.\n전부 '${entry.description}'${pp(entry.description, '으로')} 바꿀까요?${catToo ? `\n(같은 수입·지출 구분의 카테고리도 ${entry.category}${pp(entry.category, '으로')})` : ""}`, `${twins.length}건 다 바꾸기`, "이것만").then(ok => {
       if (!ok) return;
       const prev = twins.map(e => [e.id, e.description, e.category, e.type]);
       twins.forEach(e => {
         const tail = (e.description.match(/\s*\((할부 \d+\/\d+|\d+명 n빵|취소)\)$/) || [""])[0];
         e.description = entry.description + tail;
-        if (catToo && !e.savingId) { e.category = entry.category; e.type = entry.type; }
+        if (catToo && !e.savingId && e.type === entry.type) e.category = entry.category;
       });
       const nk = entryKey(entry.description);
       if (nk && !learned[nk]) { learned[nk] = { category: entry.category, type: entry.type }; saveLearned(); }
@@ -2233,9 +2285,9 @@ function applyRuleToPast(key, category, type, skipId) {
   let n = 0;
   entries.forEach(e => {
     if (e.id === skipId || entryKey(e.description) !== key) return;
-    if (e.category === category && e.type === type) return;
+    if (e.type !== type || e.category === category) return;
     if (e.savingId || e.category === SAVING_CAT) return; // 적금에 연결된 건 그대로
-    e.category = category; e.type = type; n++;
+    e.category = category; n++;
   });
   return n;
 }
@@ -2246,7 +2298,7 @@ function recategorizePast(dry) {
     if (e.savingId || e.category === SAVING_CAT) return;
     const hit = learned[entryKey(e.description)];
     let next = null;
-    if (hit) next = { category: hit.category, type: hit.type || e.type };
+    if (hit && (!hit.type || hit.type === e.type)) next = { category: hit.category, type: e.type };
     else if (e.category === "기타" || e.category === "기타수입") {
       const c = categorize(e.description, e.type);
       if (c.category !== e.category) next = c;
@@ -2306,23 +2358,21 @@ function renderFixedList() {
       </div>
     </div>`).join("");
 }
-function fixedCategory(desc, amount, type) {
-  if (type === "income") return categorize(desc, "income").category === "기타수입" && /월급|급여/.test(desc) ? "급여" : categorize(desc, "income").category;
-  let cat = "주거/통신";
-  try { const c = parseOne(desc + " " + amount + "원").category; if (c !== "기타") cat = c; } catch (e) { /* 기본값 */ }
-  return cat;
+function fixedCategory(desc, type) {
+  const { category } = categorize(desc, type);
+  return type === "expense" && category === "기타" ? "주거/통신" : category;
 }
 function submitFixed() {
   const type = $("fixedType").value, desc = $("fixedDesc").value.trim(), amt = parseInt($("fixedAmount").value, 10), day = parseInt($("fixedDay").value, 10);
   if (!desc || !(amt > 0) || !(day >= 1 && day <= 31)) { showToast("내용, 금액, 매월 날짜(1~31)를 모두 적어주세요."); return; }
   if (editingFixedId) {
     const f = fixedExpenses.find(x => x.id === editingFixedId);
-    if (f) { const catChanged = f.desc !== desc || f.type !== type; Object.assign(f, { type, desc, amount: amt, day }); if (catChanged) f.cat = fixedCategory(desc, amt, type); }
+    if (f) { const catChanged = f.desc !== desc || f.type !== type; Object.assign(f, { type, desc, amount: amt, day }); if (catChanged) f.cat = fixedCategory(desc, type); }
     showToast("고정 항목을 고쳤어요");
   } else {
-    fixedExpenses.push({ id: newId(), type, desc, amount: amt, day, cat: fixedCategory(desc, amt, type) });
+    fixedExpenses.push({ id: newId(), type, desc, amount: amt, day, cat: fixedCategory(desc, type) });
   }
-  saveFixed(); resetFixedForm(); renderFixedList();
+  saveFixed(); refreshCatList(); resetFixedForm(); renderFixedList();
 }
 function editFixed(id) {
   const f = fixedExpenses.find(x => x.id === id); if (!f) return;
@@ -3206,10 +3256,11 @@ function weekdayKo(dateStr, withYear = false) {
   return `${withYear ? d.getFullYear() + "년 " : ""}${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]})`;
 }
 function signedWon(e) { return (e.type === "income" ? "+" : "-") + fmtWon(e.amount); }
-function entryRow(e, subText, inTrip) {
+function entryRow(e, subText, inTrip, canReorder = false) {
   const t = !inTrip && e.tripId ? trips.find(x => x.id === e.tripId) : null;
   const sub = e.fxGot ? `${fmtFx(e.fxGot.amt, e.fxGot.cur)} 받음` : subText + (e.fx ? ` · ${fmtFx(e.fx.amt, e.fx.cur)}` : "");
-  return `<div class="entry ${justAddedIds.includes(e.id) ? "just-added" : ""} ${e.excluded ? "excluded" : ""}">${catIcon(e.category)}
+  const reorder = canReorder ? ` data-reorder-id="${escapeAttr(e.id)}" tabindex="0" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"` : "";
+  return `<div class="entry ${justAddedIds.includes(e.id) ? "just-added" : ""} ${e.excluded ? "excluded" : ""}"${reorder}>${catIcon(e.category)}
     <div class="entry-main"><div class="entry-desc">${escapeHtml(e.description)}${t ? `<span class="trip-tag">✈ ${escapeHtml(t.name)}</span>` : ""}</div><div class="entry-cat">${escapeHtml(sub)}${e.excluded ? `<span class="ex-tag">합계 제외</span>` : ""}</div></div>
     <div class="entry-amount ${e.type === "income" ? "income" : ""}">${signedWon(e)}</div>
     <div class="entry-actions">
@@ -3247,25 +3298,142 @@ function renderList() {
       : `<div class="empty">${mascotSVG("sleepy", 84)}<div>여긴 아직 비어 있어요.<br>아래 칸에 편하게 적어보세요.</div></div>`;
     return;
   }
-  const groups = {}, keyOf = viewMode === 'date' ? (e => e.date) : (e => e.category);
-  filtered.forEach(e => (groups[keyOf(e)] = groups[keyOf(e)] || []).push(e));
   if (viewMode === 'date') {
+    const groups = {};
+    filtered.forEach(e => (groups[e.date] = groups[e.date] || []).push(e));
     $("list").innerHTML = Object.keys(groups).sort((a, b) => b.localeCompare(a)).map(date => {
       const g = groups[date], net = sumBy(g, e => e.type === "income") - sumBy(g, e => e.type === "expense");
-      return `<div class="day-group"><div class="day-label"><span class="day-label-name">${weekdayKo(date, q && !date.startsWith(curYear))}</span><span class="day-label-sum">${net >= 0 ? "+" : "-"}${fmtWon(Math.abs(net))}</span></div>${g.map(e => entryRow(e, e.category)).join("")}</div>`;
+      return `<div class="day-group" data-entry-day="${escapeAttr(date)}"><div class="day-label"><span class="day-label-name">${weekdayKo(date, q && !date.startsWith(curYear))}</span><span class="day-label-sum">${net >= 0 ? "+" : "-"}${fmtWon(Math.abs(net))}</span></div>${g.map(e => entryRow(e, e.category, false, g.length > 1)).join("")}</div>`;
     }).join("");
   } else {
-    const total = (cat) => groups[cat].reduce((s, e) => s + e.amount, 0);
-    $("list").innerHTML = Object.keys(groups).sort((a, b) => total(b) - total(a)).map(cat => {
-      const t = total(cat), lim = !q && budgets.cats[cat], over = lim && t > lim;
-      const sumText = lim ? `${fmtWon(t)} / 예산 ${fmtWon(lim)}${over ? ` · ${fmtWon(t - lim)} 넘음` : ""}` : fmtWon(t);
-      const bar = lim ? `<div class="cat-budget-bar ${over ? "over" : ""}" role="progressbar" aria-valuenow="${Math.round(t / lim * 100)}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeAttr(cat)} 예산"><div style="width:${Math.min(100, t / lim * 100)}%"></div></div>` : "";
-      return `<div class="day-group"><div class="day-label"><span class="day-label-name">${catIcon(cat, 22)}${escapeHtml(cat)}</span><span class="day-label-sum ${over ? "over" : ""}">${sumText}</span></div>${bar}
-        ${groups[cat].sort((a, b) => b.date.localeCompare(a.date)).map(e => entryRow(e, weekdayKo(e.date, q && !e.date.startsWith(curYear)))).join("")}</div>`;
-    }).join("");
+    $("list").innerHTML = ["expense", "income"].map(type => renderCategorySection(filtered, type, q, curYear)).join("");
   }
   $("list").querySelectorAll(".del-btn").forEach(btn => btn.addEventListener("click", () => handleDelete(btn.dataset.id)));
   $("list").querySelectorAll(".edit-btn").forEach(btn => btn.addEventListener("click", () => openEditModal(btn.dataset.id)));
+}
+function renderCategorySection(list, type, q, curYear) {
+  const groups = new Map();
+  list.forEach(e => {
+    if (e.type !== type) return;
+    if (!groups.has(e.category)) groups.set(e.category, []);
+    groups.get(e.category).push(e);
+  });
+  if (!groups.size) return "";
+  const totals = [...groups].map(([cat, group]) => [cat, group, sumBy(group, () => true)]);
+  const html = totals.sort((a, b) => b[2] - a[2]).map(([cat, group, t]) => {
+      const lim = type === "expense" && !q && budgets.cats[cat], over = lim && t > lim;
+      const sumText = lim ? `${fmtWon(t)} / 예산 ${fmtWon(lim)}${over ? ` · ${fmtWon(t - lim)} 넘음` : ""}` : signedWon({ type, amount: t });
+      const bar = lim ? `<div class="cat-budget-bar ${over ? "over" : ""}" role="progressbar" aria-valuenow="${Math.round(t / lim * 100)}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeAttr(cat)} 예산"><div style="width:${Math.min(100, t / lim * 100)}%"></div></div>` : "";
+      return `<div class="day-group"><div class="day-label"><span class="day-label-name">${catIcon(cat, 22)}${escapeHtml(cat)}</span><span class="day-label-sum ${over ? "over" : ""}">${sumText}</span></div>${bar}
+        ${group.sort((a, b) => b.date.localeCompare(a.date)).map(e => entryRow(e, weekdayKo(e.date, q && !e.date.startsWith(curYear)))).join("")}</div>`;
+  }).join("");
+  return `<section class="category-section"><h3 class="sub-title">${typeLabel(type)} 카테고리</h3>${html}</section>`;
+}
+
+// 움직인 기록만 같은 날짜의 기존 자리 안에서 다시 배치해요.
+function saveDayOrder(group) {
+  const ids = [...group.querySelectorAll("[data-reorder-id]")].map(row => row.dataset.reorderId);
+  const order = new Set(ids), slots = [], records = new Map();
+  entries.forEach((e, i) => {
+    if (e.date !== group.dataset.entryDay || !order.has(e.id)) return;
+    slots.push(i); records.set(e.id, e);
+  });
+  if (records.size !== ids.length || slots.length !== ids.length) return;
+  if (slots.every((slot, i) => entries[slot].id === ids[i])) return;
+  slots.forEach((slot, i) => { entries[slot] = records.get(ids[i]); });
+  saveEntries();
+}
+function initEntryReorder() {
+  const list = $("list");
+  const rowSelector = "[data-reorder-id]";
+  let drag = null;
+  function finish(commit) {
+    if (!drag) return;
+    const { row, group, next, timer, active } = drag;
+    drag = null;
+    clearTimeout(timer);
+    if (!active || row.parentElement !== group || !group.isConnected) return;
+    row.classList.remove("is-reordering");
+    if (commit) saveDayOrder(group);
+    else group.insertBefore(row, next);
+  }
+  function moveRow(row, y) {
+    for (let next = row.nextElementSibling; next?.matches(rowSelector); next = row.nextElementSibling) {
+      const rect = next.getBoundingClientRect();
+      if (y <= rect.top + rect.height / 2) break;
+      next.after(row);
+    }
+    for (let prev = row.previousElementSibling; prev?.matches(rowSelector); prev = row.previousElementSibling) {
+      const rect = prev.getBoundingClientRect();
+      if (y >= rect.top + rect.height / 2) break;
+      prev.before(row);
+    }
+  }
+  function autoScroll(state) {
+    if (drag !== state || !state.row.isConnected) return;
+    const { scroll, group, row, y } = state;
+    const rect = scroll === list ? list.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+    const day = group.getBoundingClientRect(), before = scroll.scrollTop;
+    if (y < rect.top + 32 && day.top < rect.top) scroll.scrollTop -= 12;
+    if (y > rect.bottom - 32 && day.bottom > rect.bottom) scroll.scrollTop += 12;
+    if (before !== scroll.scrollTop) moveRow(row, y);
+    requestAnimationFrame(() => autoScroll(state));
+  }
+  function start(target, point, touch) {
+    if (drag || target.closest("button")) return;
+    const row = target.closest(rowSelector);
+    if (!row) return;
+    const state = { row, group: row.parentElement, next: row.nextElementSibling, id: touch ? point.identifier : point.pointerId, touch,
+      x: point.clientX, y: point.clientY, active: false, scroll: list.scrollHeight > list.clientHeight ? list : document.scrollingElement };
+    drag = state;
+    state.timer = setTimeout(() => {
+      if (!row.isConnected) { finish(false); return; }
+      state.active = true;
+      row.classList.add("is-reordering");
+      autoScroll(state);
+    }, 400);
+  }
+  function move(point) {
+    if (!drag.active) {
+      if (Math.hypot(point.clientX - drag.x, point.clientY - drag.y) > 8) finish(false);
+      return;
+    }
+    drag.y = point.clientY;
+    moveRow(drag.row, drag.y);
+  }
+  list.addEventListener("pointerdown", e => { if (e.pointerType !== "touch" && e.button === 0) start(e.target, e, false); });
+  document.addEventListener("pointermove", e => { if (drag && !drag.touch && drag.id === e.pointerId) move(e); });
+  document.addEventListener("pointerup", e => { if (drag && !drag.touch && drag.id === e.pointerId) finish(true); });
+  document.addEventListener("pointercancel", e => { if (drag && !drag.touch && drag.id === e.pointerId) finish(false); });
+  list.addEventListener("touchstart", e => {
+    if (e.touches.length === 1) start(e.target, e.changedTouches[0], true);
+    else if (drag?.touch) finish(false);
+  }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (!drag?.touch) return;
+    const point = [...e.changedTouches].find(t => t.identifier === drag.id);
+    if (!point) return;
+    if (drag.active && e.cancelable) e.preventDefault();
+    move(point);
+  }, { passive: false });
+  document.addEventListener("touchend", e => {
+    if (!drag?.touch || ![...e.changedTouches].some(t => t.identifier === drag.id)) return;
+    if (drag.active && e.cancelable) e.preventDefault();
+    finish(true);
+  }, { passive: false });
+  document.addEventListener("touchcancel", () => { if (drag?.touch) finish(false); });
+  list.addEventListener("contextmenu", e => { if (drag?.touch) e.preventDefault(); });
+  window.addEventListener("blur", () => finish(false));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") finish(false); });
+  list.addEventListener("keydown", e => {
+    if (!e.altKey || !e.target.matches(rowSelector)) return;
+    const row = e.target, group = row.parentElement;
+    const sibling = e.key === "ArrowUp" ? row.previousElementSibling : e.key === "ArrowDown" ? row.nextElementSibling : null;
+    if (!sibling?.matches(rowSelector)) return;
+    e.preventDefault();
+    if (e.key === "ArrowUp") sibling.before(row); else sibling.after(row);
+    row.focus(); saveDayOrder(group);
+  });
 }
 
 // =====================================================================
@@ -3284,17 +3452,15 @@ function renderSettings() {
   const d = daysSinceBackup(), kb = storageBytes() / 1024;
   $("backupInfo").textContent = `${d === null ? "아직 백업한 적이 없어요." : d === 0 ? "오늘 백업했어요." : `마지막 백업: ${d}일 전.`} 저장 공간 약 ${kb >= 1024 ? (kb / 1024).toFixed(1) + "MB" : Math.max(1, Math.round(kb)) + "KB"} / 5MB 사용${kb > 4 * 1024 ? " — 거의 찼어요. 위시리스트 사진을 줄여주세요." : ""}`;
 
-  const counts = {};
-  entries.forEach(e => counts[e.category] = (counts[e.category] || 0) + 1);
-  fixedExpenses.forEach(f => counts[f.cat] = counts[f.cat] || 0);
-  Object.keys(budgets.cats || {}).forEach(c => counts[c] = counts[c] || 0);
-  const cats = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
-  $("catManage").innerHTML = cats.length ? cats.map((c, i) => renamingCat === c
-    ? `<div class="cat-row">${catIcon(c, 22)}<input id="renameInput" class="modal-input" value="${escapeAttr(c)}" list="catList" onkeydown="if(event.key==='Enter'&&!event.isComposing)confirmRename()" />
-        <button class="btn-show-all" onclick="confirmRename()">저장</button><button class="btn-show-all" onclick="renamingCat=null;renderSettings()">취소</button></div>`
-    : `<div class="cat-row"><span class="cat-row-name">${catIcon(c, 22)}${escapeHtml(c)}</span><span class="cat-row-count">${counts[c]}건</span>
-        <button class="btn-show-all" data-cat="${escapeAttr(c)}" onclick="startRename(this.dataset.cat)">이름 바꾸기</button></div>`).join("")
-    : `<div class="fixed-empty">아직 쓴 카테고리가 없어요</div>`;
+  $("catManage").innerHTML = ["expense", "income"].map(type => {
+    const cats = [...usedCategories(type)].sort(([a, an], [b, bn]) => bn - an || a.localeCompare(b));
+    const rows = cats.map(([cat, count]) => renamingCat?.type === type && renamingCat.cat === cat
+      ? `<div class="cat-row">${catIcon(cat, 22)}<input id="renameInput" class="modal-input" value="${escapeAttr(cat)}" list="${categoryListId(type)}" onkeydown="if(event.key==='Enter'&&!event.isComposing)confirmRename()" />
+          <button class="btn-show-all" onclick="confirmRename()">저장</button><button class="btn-show-all" onclick="renamingCat=null;renderSettings()">취소</button></div>`
+      : `<div class="cat-row"><span class="cat-row-name">${catIcon(cat, 22)}${escapeHtml(cat)}</span><span class="cat-row-count">${count}건</span>
+          <button class="btn-show-all" data-cat="${escapeAttr(cat)}" data-type="${type}" onclick="startRename(this.dataset.cat,this.dataset.type)">이름 바꾸기</button></div>`).join("");
+    return `<section class="category-section"><h3 class="sub-title">${typeLabel(type)} 카테고리</h3>${rows || '<div class="fixed-empty">아직 쓴 카테고리가 없어요</div>'}</section>`;
+  }).join("");
   if (renamingCat) setTimeout(() => { const el = $("renameInput"); if (el) { el.focus(); el.select(); } }, 30);
 
   const keys = Object.keys(learned);
@@ -3302,24 +3468,26 @@ function renderSettings() {
       <button class="action-btn" data-key="${escapeAttr(k)}" onclick="forgetLearned(this.dataset.key)" aria-label="지우기">${ICON_DEL}</button></div>`).join("")
     : `<div class="fixed-empty">아직 배운 게 없어요. 내역 카테고리를 고치면 여기 쌓여요.</div>`;
 }
-function startRename(cat) { renamingCat = cat; renderSettings(); }
+function startRename(cat, type) { renamingCat = { cat, type }; renderSettings(); }
 function confirmRename() {
-  const from = renamingCat, to = ($("renameInput").value || "").trim();
+  if (!renamingCat) return;
+  const { cat: from, type } = renamingCat, to = ($("renameInput").value || "").trim();
   renamingCat = null;
   if (!to || to === from) { renderSettings(); return; }
-  const exists = entries.some(e => e.category === to) || fixedExpenses.some(f => f.cat === to) || (budgets.cats && budgets.cats[to]);
+  const exists = usedCategories(type).has(to);
   if (exists) {
-    askConfirm("카테고리 합치기", `'${to}' 카테고리가 이미 있어요. '${from}'${pp(from, '을', '를')} '${to}'에 합칠까요?`, "합치기").then(ok => { if (ok) doRename(from, to, true); else renderSettings(); });
+    askConfirm("카테고리 합치기", `${typeLabel(type)}에 '${to}' 카테고리가 이미 있어요. '${from}'${pp(from, '을', '를')} '${to}'에 합칠까요?`, "합치기").then(ok => { if (ok) doRename(from, to, type, true); else renderSettings(); });
     return;
   }
-  doRename(from, to, false);
+  doRename(from, to, type, false);
 }
-function doRename(from, to, exists) {
+function doRename(from, to, type, exists) {
+  const shared = usedCategories(type === "income" ? "expense" : "income").has(from);
   let n = 0;
-  entries.forEach(e => { if (e.category === from) { e.category = to; n++; } });
-  fixedExpenses.forEach(f => { if (f.cat === from) f.cat = to; });
-  if (budgets.cats && budgets.cats[from]) { budgets.cats[to] = (budgets.cats[to] || 0) + budgets.cats[from]; delete budgets.cats[from]; }
-  Object.values(learned).forEach(v => { if (v.category === from) v.category = to; });
+  entries.forEach(e => { if (e.type === type && e.category === from) { e.category = to; n++; } });
+  fixedExpenses.forEach(f => { if (f.type === type && f.cat === from) f.cat = to; });
+  if (type === "expense" && budgets.cats && budgets.cats[from]) { budgets.cats[to] = (budgets.cats[to] || 0) + budgets.cats[from]; delete budgets.cats[from]; }
+  Object.values(learned).forEach(v => { if (v.category === from && (v.type === type || (!v.type && !shared))) v.category = to; });
   saveEntries(); saveFixed(); saveBudgetStore(); saveLearned(); refreshCatList(); renderAll(); renderSettings();
   showToast(exists ? `'${from}'${pp(from, '을', '를')} '${to}'에 합쳤어요 (${n}건)` : `'${from}' → '${to}'${pp(to, '으로')} 바꿨어요 (${n}건)`);
 }
@@ -3723,11 +3891,22 @@ function renderImport() {
       <td><input type="checkbox" ${it.checked ? "checked" : ""} onchange="impState.items[${i}].checked=this.checked;updateImpCount()" aria-label="가져올지 선택"/></td>
       <td style="white-space:nowrap">${it.date}</td>
       <td><div class="desc" title="${escapeAttr(it.desc)}">${escapeHtml(it.desc)}${it.dup ? '<span class="dup-tag">이미 있음</span>' : ""}${it.transfer ? '<span class="dup-tag">내 계좌 이체</span>' : ""}</div></td>
-      <td><select onchange="impState.items[${i}].type=this.value"><option value="expense" ${it.type === "expense" ? "selected" : ""}>지출</option><option value="income" ${it.type === "income" ? "selected" : ""}>수입</option></select></td>
+      <td><select onchange="changeImportType(${i},this)"><option value="expense" ${it.type === "expense" ? "selected" : ""}>지출</option><option value="income" ${it.type === "income" ? "selected" : ""}>수입</option></select></td>
       <td class="num ${it.type === "income" ? "income" : ""}">${it.type === "income" ? "+" : "-"}${fmtWon(it.amount)}</td>
-      <td><input type="text" value="${escapeAttr(it.category)}" list="catList" onchange="impState.items[${i}].category=this.value.trim()||impState.items[${i}].category" aria-label="카테고리"/></td>
+      <td><input type="text" value="${escapeAttr(it.category)}" list="${categoryListId(it.type)}" onchange="impState.items[${i}].category=this.value.trim()||impState.items[${i}].category" aria-label="${typeLabel(it.type)} 카테고리"/></td>
     </tr>`).join("") : `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--muted);font-weight:700">${items.length ? "이 기간에는 내역이 없어요. 기간을 바꿔보세요." : "가져올 줄이 없어요. 날짜·금액 열을 골라주세요."}</td></tr>`;
   updateImpCount();
+}
+function changeImportType(index, select) {
+  const item = impState.items[index], type = select.value, row = select.closest("tr");
+  item.type = type;
+  item.category = categorize(item.desc, type).category;
+  const amount = row.querySelector(".num"), category = row.querySelector('input[type="text"]');
+  amount.textContent = signedWon(item);
+  amount.classList.toggle("income", type === "income");
+  category.value = item.category;
+  category.setAttribute("list", categoryListId(type));
+  category.setAttribute("aria-label", `${typeLabel(type)} 카테고리`);
 }
 function updateImpCount() {
   const vis = impState.items.filter(inImpRange), n = vis.filter(i => i.checked).length;
@@ -3949,7 +4128,7 @@ function encodeState() {
 function decodeState(map) {
   const meta = map.meta;
   if (!meta) return null;
-  const monthIds = Object.keys(map).filter(k => k.startsWith("m-")).sort().reverse();
+  const monthIds = Object.keys(map).filter(k => k.startsWith("m-")).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const ents = [];
   monthIds.forEach(id => (map[id].entries || []).forEach(e => ents.push(e)));
   ents.sort((a, b) => b.date.localeCompare(a.date)); // 달끼리는 최신 달 먼저 (같은 달 안의 순서는 그대로)
@@ -4400,25 +4579,31 @@ function deleteFx(id) {
 }
 // 여행 지출 입력: "라멘 1200엔", "$12.5 택시", "면세점 5만원", 숫자만 쓰면 여행 통화
 function tripParse(seg, t) {
-  let text = " " + seg + " ", foreign = null;
+  let text = " " + seg + " ", foreign = null, foreignSign = "";
   const rate = tripRate(t);
   const num = (v, mul) => parseFloat(String(v).replace(/,/g, "")) * (mul === "만" ? 10000 : mul === "천" ? 1000 : 1);
+  const readForeign = (match, cur, amount) => {
+    foreign = { cur, amt: amount };
+    const sign = amountSign(text, match.index);
+    if (sign) foreignSign = sign[0].trim();
+    text = text.slice(0, sign ? sign.index : match.index) + " " + text.slice(match.index + match[0].length);
+  };
   for (const code of CUR_ORDER) {
     const c = CURRENCIES[code];
     let m = text.match(new RegExp("(\\d[\\d,]*(?:\\.\\d+)?)\\s*(만|천)?\\s*(?:" + c.words + ")(?![가-힣a-z])", "i"));
-    if (m) { foreign = { cur: code, amt: num(m[1], m[2]) }; text = text.replace(m[0], " "); break; }
-    if (c.sym) { m = text.match(new RegExp("(?:" + c.sym + ")\\s*(\\d[\\d,]*(?:\\.\\d+)?)")); if (m) { foreign = { cur: code, amt: num(m[1]) }; text = text.replace(m[0], " "); break; } }
+    if (m) { readForeign(m, code, num(m[1], m[2])); break; }
+    if (c.sym) { m = text.match(new RegExp("(?:" + c.sym + ")\\s*(\\d[\\d,]*(?:\\.\\d+)?)")); if (m) { readForeign(m, code, num(m[1])); break; } }
   }
   const hasWon = /\d\s*(만|천)?\s*원/.test(text);
   if (!foreign && !hasWon && t.cur !== "KRW") {
     const m = text.match(/(\d[\d,]*(?:\.\d+)?)\s*(만|천)?(?![\d.,]*\s*(개|명|번|잔|병|박|일|시|분|인분|\/))/);
-    if (m && !/^\s*\d{1,2}\s*[\/.]\s*\d{1,2}/.test(text.slice(text.indexOf(m[0]) - 1))) { foreign = { cur: t.cur, amt: num(m[1], m[2]) }; text = text.replace(m[0], " "); }
+    if (m && !/^\s*\d{1,2}\s*[\/.]\s*\d{1,2}/.test(text.slice(m.index - 1))) readForeign(m, t.cur, num(m[1], m[2]));
   }
   let krw = null;
   if (foreign) {
     const r2 = foreign.cur === t.cur ? rate : CURRENCIES[foreign.cur].rate;
     krw = Math.round(foreign.amt * r2);
-    text = text + ` ${krw}원`;
+    text += ` ${foreignSign}${krw}원`;
   }
   const r = parseOne(text.trim(), {});
   if (foreign) { r.amount = krw; r.fx = { cur: foreign.cur, amt: Math.round(foreign.amt * 100) / 100 }; }
