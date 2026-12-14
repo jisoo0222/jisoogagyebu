@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>뫄 캐릭터 설정표 · 지계부</title>
+<link rel="stylesheet" href="mwa-wings.css">
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1a315c;
+    --muted: #495d7c;
+    --blue: #254fbe;
+    --line: #9cb6e4;
+    --paper: #fffefa;
+    --sky: #e7efff;
+    --lemon: #faf3a1;
+    --pink: #f9ddec;
+    --puni-atlas: url("puni-hamster-atlas.png");
+    --action-atlas: url("puni-action-atlas.png");
+    --extra-atlas: url("moa-extra-atlas.png");
+    --guide-atlas: url("mwa-guide-atlas.webp");
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: clamp(12px, 3vw, 30px);
+    background: var(--background, var(--sky)); color: var(--ink);
+    font: 15px/1.65 "Pretendard", "Malgun Gothic", system-ui, sans-serif;
+    word-break: keep-all;
+  }
+  .sheet {
+    width: min(100%, 860px); margin: 0 auto; background: var(--paper); border: 1px solid var(--blue);
+    border-radius: 8px; overflow: hidden; box-shadow: 4px 4px 0 #b1c7ef;
+  }
+  .window-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 8px 13px; font-size: 13px; font-weight: 750; color: white; background: var(--blue);
+  }
+  .back-link { color: inherit; text-underline-offset: 3px; }
+  .hero {
+    display: grid; grid-template-columns: 1fr minmax(230px, .82fr); gap: 8px; align-items: center;
+    background: linear-gradient(118deg, #fffefa 4%, #f6f8ff 54%, #edf6ff 100%);
+    padding: clamp(20px, 5vw, 48px); border-bottom: 1px solid var(--line);
+  }
+  .hero h1 { margin: 0; font-size: clamp(62px, 11vw, 104px); line-height: 1; letter-spacing: -.09em; color: var(--blue); }
+  .hero h1 span { margin-left: 9px; font-size: 15px; letter-spacing: .13em; }
+  .hero h2 { font-size: 20px; line-height: 1.3; margin: 12px 0 6px; }
+  .hero p { color: var(--muted); margin: 0; max-width: 33ch; }
+  .hero-art { position: relative; display: grid; place-items: center; min-height: 220px; isolation: isolate; }
+  .pose { display: block; width: min(86%, 100px); aspect-ratio: 1; margin: auto; }
+  .pose::after {
+    content: ""; position: absolute; inset: 0;
+    background: var(--pose-atlas, var(--puni-atlas)) var(--pose-position, 0 0) / 200% 200% no-repeat;
+  }
+  .hero-art .pose { width: min(78%, 198px); }
+  .action { --pose-atlas: var(--action-atlas); }
+  .extra { --pose-atlas: var(--extra-atlas); }
+  .guide { --pose-atlas: var(--guide-atlas); }
+  .top-right { --pose-position: 100% 0; }
+  .bottom-left { --pose-position: 0 100%; }
+  .bottom-right { --pose-position: 100% 100%; }
+  .body { padding: clamp(16px, 4vw, 34px); display: grid; gap: 24px; }
+  .section-title { margin: 0 0 10px; font-size: 18px; color: var(--blue); }
+  .identity { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; margin: 0; }
+  .identity > div { border-top: 1px solid var(--line); padding-top: 7px; }
+  .identity dt { font-weight: 780; }
+  .identity dd { margin: 2px 0 0; color: var(--muted); }
+  .states { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+  .states figure {
+    margin: 0; padding: 7px 6px 10px; background: #f2f6ff; border: 1px solid var(--line); border-radius: 5px;
+    text-align: center;
+  }
+  .states figcaption { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .states b { display: block; color: var(--ink); font-size: 14px; }
+  .voices { display: grid; gap: 6px; }
+  .voices p {
+    display: grid; grid-template-columns: 4em 1fr; gap: 8px; margin: 0; padding: 7px 10px;
+    border-left: 3px solid var(--line); background: #f2f6ff;
+  }
+  .voices p:first-child { background: #fffbe2; border-left-color: #ddcd75; }
+  .voices p:last-child { background: #fff2f8; border-left-color: #dfabd0; }
+  @media (max-width: 540px) {
+    .hero { grid-template-columns: 1fr minmax(100px, .58fr); padding: 16px; }
+    .hero h1 { font-size: 66px; }
+    .hero h2 { font-size: 17px; }
+    .hero p { font-size: 13px; }
+    .hero-art { min-height: 132px; }
+    .hero-art .pose { width: 84%; }
+    .identity { grid-template-columns: 1fr; }
+    .states { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media print {
+    body { padding: 0; background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .sheet { box-shadow: none; }
+    .back-link { display: none; }
+    section { break-inside: avoid; }
+  }
+</style>
+<main class="sheet">
+  <div class="window-bar">
+    <span>지계부 · 캐릭터 설정표</span>
+    <a class="back-link" href="../index.html">지계부 열기</a>
+  </div>
+  <header class="hero">
+    <div>
+      <h1>뫄<span>MWA</span></h1>
+      <h2>영수증을 모으는 작은 햄스터</h2>
+      <p>파란 동전지갑을 품에 안고 오늘의 기록을 같이 살펴봐요. 한 줄을 적는 작은 습관부터 챙겨요.</p>
+    </div>
+    <div class="hero-art">
+      <span class="pose mwa-winged top-right" data-pose="wink" role="img" aria-label="작은 천사 날개를 달고 파란 지갑을 든 뫄">
+        <span class="mwa-wings"></span>
+      </span>
+    </div>
+  </header>
+  <div class="body">
+    <section aria-labelledby="identity-title">
+      <h2 class="section-title" id="identity-title">캐릭터 설정</h2>
+      <dl class="identity">
+        <div><dt>이름의 뜻</dt><dd>작은 기록을 ‘모아’에서 따온 이름이에요. 가볍게 부르면 ‘뫄’가 돼요.</dd></div>
+        <div><dt>생김새</dt><dd>크림색 털에 둥근 귀, 분홍 볼, 작은 천사 날개와 동그란 꼬리가 있어요. 파란 동전지갑을 들고 다녀요.</dd></div>
+        <div><dt>성격</dt><dd>꼼꼼하고 장난기가 조금 있어요. 기록이 비면 한 줄부터 권하고, 꾸준히 적은 날엔 먼저 알아봐요.</dd></div>
+        <div><dt>좋아하는 것</dt><dd>가방에서 나온 영수증, 지갑에서 굴러나온 동전, 계획대로 차곡차곡 모인 적금.</dd></div>
+      </dl>
+    </section>
+    <section aria-labelledby="pose-title">
+      <h2 class="section-title" id="pose-title">장면별 표정과 소품</h2>
+      <div class="states">
+        <figure><span class="pose mwa-winged" data-pose="happy" aria-hidden="true"><span class="mwa-wings"></span></span><figcaption><b>평소</b>파란 지갑과 함께 인사</figcaption></figure>
+        <figure><span class="pose mwa-winged bottom-right" data-pose="sleepy" aria-hidden="true"><span class="mwa-wings"></span></span><figcaption><b>기록이 없는 달</b>눈을 감고 조용히 기다림</figcaption></figure>
+        <figure><span class="pose mwa-winged action" data-pose="writing" aria-hidden="true"><span class="mwa-wings"></span></span><figcaption><b>입력 중</b>메모장에 한 줄 적기</figcaption></figure>
+        <figure><span class="pose mwa-winged action top-right" data-pose="income" aria-hidden="true"><span class="mwa-wings"></span></span><figcaption><b>수입 기록</b>동전을 들어 올림</figcaption></figure>
+        <figure><span class="pose mwa-winged action bottom-left" data-pose="saving" aria-hidden="true"><span class="mwa-wings"></span></span><figcaption><b>적금 기록</b>모은 돈을 꼭 안음</figcaption></figure>
+        <figure><span class="pose mwa-winged action bottom-right" data-pose="heart" aria-hidden="true"><span class="mwa-wings"></span></span><figcaption><b>연달아 톡톡</b>날개를 파닥이며 쪽지를 내밂</figcaption></figure>
+        <figure><span class="pose mwa-winged extra" data-pose="search" aria-hidden="true"><span class="mwa-wings"></span></span><figcaption><b>검색 결과 없음</b>돋보기로 기록을 찾아봄</figcaption></figure>
+        <figure><span class="pose mwa-winged extra bottom-left" data-pose="settled" aria-hidden="true"><span class="mwa-wings"></span></span><figcaption><b>정산 완료</b>확인 카드를 보여줌</figcaption></figure>
+        <figure><span class="pose mwa-winged guide" data-pose="greeting" aria-hidden="true"><span class="mwa-wings"></span></span><figcaption><b>첫인사</b>두 손을 들고 반겨줌</figcaption></figure>
+        <figure><span class="pose mwa-winged guide top-right" data-pose="readingReceipt" aria-hidden="true"><span class="mwa-wings"></span></span><figcaption><b>잔액 확인</b>긴 영수증을 펼쳐 봄</figcaption></figure>
+        <figure><span class="pose mwa-winged guide bottom-left" data-pose="calendar" aria-hidden="true"><span class="mwa-wings"></span></span><figcaption><b>달력 보기</b>작은 달력을 보여줌</figcaption></figure>
+        <figure><span class="pose mwa-winged guide bottom-right" data-pose="traveler" aria-hidden="true"><span class="mwa-wings"></span></span><figcaption><b>여행 출발</b>캐리어를 끌고 한 걸음</figcaption></figure>
+      </div>
+    </section>
+    <section aria-labelledby="voice-title">
+      <h2 class="section-title" id="voice-title">말투 예시</h2>
+      <div class="voices">
+        <p><b>순한맛</b><span>“기록 하나면 충분해요. 커피 한 잔부터 적어볼까요?”</span></p>
+        <p><b>보통맛</b><span>“이번 주 카페비가 조금 늘었어요. 남은 예산도 같이 볼까요?”</span></p>
+        <p><b>매운맛</b><span>“커피가 또 왔네요. 카페비가 이번 주 예산의 절반이에요.”</span></p>
+      </div>
+    </section>
+  </div>
+</main>
+</html>

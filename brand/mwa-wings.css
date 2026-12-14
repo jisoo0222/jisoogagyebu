@@ -1,0 +1,144 @@
+.mwa-winged {
+  position: relative;
+  isolation: isolate;
+  --wing-round: polygon(100% 58%, 90% 76%, 75% 87%, 62% 90%, 53% 84%, 54% 75%, 41% 81%, 31% 77%, 27% 69%, 32% 62%, 21% 63%, 10% 58%, 6% 49%, 10% 40%, 3% 28%, 1% 18%, 7% 9%, 16% 6%, 26% 9%, 44% 21%, 64% 29%, 84% 36%, 96% 47%);
+  --wing-folded: polygon(100% 49%, 92% 72%, 77% 90%, 62% 94%, 51% 89%, 52% 77%, 38% 81%, 25% 76%, 19% 65%, 24% 55%, 12% 51%, 4% 37%, 3% 24%, 11% 14%, 23% 12%, 42% 21%, 65% 27%, 85% 32%);
+  --wing-open: polygon(100% 65%, 89% 83%, 73% 94%, 58% 94%, 51% 85%, 54% 76%, 40% 83%, 32% 79%, 28% 71%, 34% 62%, 21% 64%, 11% 59%, 10% 50%, 20% 42%, 8% 37%, 3% 27%, 1% 13%, 6% 5%, 14% 4%, 25% 9%, 43% 22%, 65% 31%, 85% 44%, 96% 55%);
+}
+
+.mwa-winged::before {
+  content: "";
+  position: absolute;
+  inset-block-start: var(--tail-top, 74%);
+  inset-inline-start: var(--tail-start, 69%);
+  z-index: -1;
+  width: 17%;
+  height: 13%;
+  box-sizing: border-box;
+  border: 1.5px solid #415773;
+  border-radius: 65% 55% 70% 45%;
+  background: linear-gradient(145deg, #fff2d4 25%, #f5cb95);
+  transform: rotate(var(--tail-angle, -23deg));
+  pointer-events: none;
+}
+
+.mwa-wings {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  filter: drop-shadow(0 1px #6287b9) drop-shadow(0 -1px #95b6d6);
+}
+
+.mwa-wings::before, .mwa-wings::after {
+  content: "";
+  position: absolute;
+  top: var(--wing-top);
+  width: var(--wing-width, 33%);
+  height: var(--wing-height, 31%);
+  background: linear-gradient(150deg, #fff 35%, #e7f4fd 66%, #c7dcf5);
+  clip-path: var(--wing-cut, var(--wing-round));
+  transform: rotate(calc(var(--wing-tilt) * var(--wing-facing))) scaleX(var(--wing-facing));
+}
+
+.mwa-wings::before {
+  left: var(--left-wing-edge, -9%);
+  --wing-facing: 1;
+  --wing-top: var(--left-wing-top, 47%);
+  --wing-tilt: var(--left-wing-tilt, 8deg);
+}
+
+.mwa-wings::after {
+  right: var(--right-wing-edge, -9%);
+  --wing-facing: -1;
+  --wing-top: var(--right-wing-top, 47%);
+  --wing-tilt: var(--right-wing-tilt, 8deg);
+}
+
+/* Match the shoulders and props in each atlas pose. */
+.mwa-winged[data-pose="wink"] {
+  --left-wing-top: 52%; --right-wing-top: 38%; --right-wing-edge: -12%;
+  --left-wing-tilt: -3deg; --right-wing-tilt: 17deg;
+}
+.mwa-winged[data-pose="cheer"] {
+  --wing-cut: var(--wing-open); --wing-height: 36%;
+  --left-wing-top: 40%; --right-wing-top: 40%; --left-wing-tilt: 13deg; --right-wing-tilt: 13deg;
+}
+.mwa-winged[data-pose="sleepy"] {
+  --wing-cut: var(--wing-folded); --wing-width: 29%; --wing-height: 22%;
+  --left-wing-top: 64%; --right-wing-top: 61%; --left-wing-edge: -13%; --right-wing-edge: -12%;
+  --left-wing-tilt: -13deg; --right-wing-tilt: -13deg;
+  --tail-start: 80%; --tail-top: 73%;
+}
+.mwa-winged:is([data-pose="writing"], .mascot-actions-ready [data-action-pose="writing"]) {
+  --wing-cut: var(--wing-folded); --wing-height: 26%;
+  --left-wing-top: 56%; --right-wing-top: 54%; --left-wing-tilt: -2deg; --right-wing-tilt: 1deg;
+}
+.mwa-winged:is([data-pose="income"], .mascot-actions-ready [data-action-pose="income"]) {
+  --wing-cut: var(--wing-open); --wing-height: 35%;
+  --left-wing-top: 41%; --right-wing-top: 46%; --left-wing-tilt: 15deg; --right-wing-tilt: 11deg;
+}
+.mwa-winged:is([data-pose="saving"], .mascot-actions-ready [data-action-pose="saving"]) {
+  --wing-cut: var(--wing-folded); --wing-height: 26%;
+  --left-wing-top: 55%; --right-wing-top: 55%; --left-wing-tilt: -7deg; --right-wing-tilt: -7deg;
+}
+.mwa-winged:is([data-pose="heart"], .mascot-actions-ready [data-action-pose="heart"]) {
+  --wing-cut: var(--wing-open); --wing-height: 35%;
+  --left-wing-top: 39%; --right-wing-top: 53%; --left-wing-edge: -12%; --right-wing-edge: -11%;
+  --left-wing-tilt: 16deg; --right-wing-tilt: -2deg;
+  --tail-start: 77%; --tail-top: 72%;
+}
+.mwa-winged:is([data-pose="search"], .mascot-extra-ready [data-extra-pose="search"]) {
+  --wing-cut: var(--wing-folded); --wing-height: 27%;
+  --left-wing-top: 42%; --right-wing-top: 53%; --left-wing-edge: -13%;
+  --left-wing-tilt: 11deg; --right-wing-tilt: -9deg;
+}
+.mwa-winged:is([data-pose="points"], .mascot-extra-ready [data-extra-pose="points"]) {
+  --wing-cut: var(--wing-open); --wing-height: 37%;
+  --left-wing-top: 38%; --right-wing-top: 40%; --left-wing-tilt: 17deg; --right-wing-tilt: 18deg;
+}
+.mwa-winged:is([data-pose="settled"], .mascot-extra-ready [data-extra-pose="settled"]) {
+  --wing-cut: var(--wing-folded); --wing-height: 28%;
+  --left-wing-top: 53%; --right-wing-top: 53%; --left-wing-tilt: 3deg; --right-wing-tilt: 3deg;
+}
+.mwa-winged:is([data-pose="thinking"], .mascot-extra-ready [data-extra-pose="thinking"]) {
+  --wing-height: 29%; --left-wing-top: 58%; --right-wing-top: 43%; --right-wing-edge: -8%;
+  --left-wing-tilt: -10deg; --right-wing-tilt: 9deg;
+}
+.mwa-winged:is([data-pose="greeting"], .mascot-guide-ready [data-guide-pose="greeting"]) {
+  --wing-cut: var(--wing-open); --wing-height: 35%;
+  --left-wing-top: 51%; --right-wing-top: 42%; --left-wing-tilt: 3deg; --right-wing-tilt: 13deg;
+}
+.mwa-winged:is([data-pose="readingReceipt"], .mascot-guide-ready [data-guide-pose="readingReceipt"]) {
+  --wing-cut: var(--wing-folded); --wing-height: 27%;
+  --left-wing-top: 53%; --right-wing-top: 39%; --left-wing-tilt: -4deg; --right-wing-tilt: 8deg;
+  --tail-start: 10%; --tail-angle: 23deg;
+}
+.mwa-winged:is([data-pose="calendar"], .mascot-guide-ready [data-guide-pose="calendar"]) {
+  --wing-height: 30%; --left-wing-top: 50%; --right-wing-top: 40%;
+  --left-wing-tilt: 4deg; --right-wing-tilt: 13deg;
+}
+.mwa-winged:is([data-pose="traveler"], .mascot-guide-ready [data-guide-pose="traveler"]) {
+  --wing-cut: var(--wing-folded); --wing-height: 25%;
+  --left-wing-top: 55%; --right-wing-top: 49%; --left-wing-tilt: -9deg; --right-wing-tilt: 5deg;
+  --tail-start: 6%; --tail-top: 69%; --tail-angle: 23deg;
+}
+
+.mwa-winged[data-motion="flutter"] > .mwa-wings::before,
+.mwa-winged[data-motion="flutter"] > .mwa-wings::after,
+.tour-mascot.is-flying .mwa-wings::before,
+.tour-mascot.is-flying .mwa-wings::after {
+  animation: mwaFlap var(--wing-flap-duration, .42s) ease-in-out 2;
+}
+
+.tour-mascot.is-flying { --wing-flap-duration: .33s; }
+
+@keyframes mwaFlap {
+  50% {
+    transform: rotate(calc((var(--wing-tilt) + 8deg) * var(--wing-facing))) scaleX(calc(.96 * var(--wing-facing))) scaleY(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mwa-wings::before, .mwa-wings::after { animation: none !important; }
+}
