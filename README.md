@@ -1,4 +1,4 @@
-<p align="center"><img src="brand/jigyebu-mark.svg" alt="" width="90"><br><strong>지계부</strong></p>
+<p align="center"><img src="brand/jigyebu-logo.svg" alt="지계부" width="360"></p>
 
 <p align="center">대충 적어도 알아서 정리되는 귀여운 가계부<br>
 <a href="https://jisoo0222.github.io/jisoogagyebu/">https://jisoo0222.github.io/jisoogagyebu/</a></p>

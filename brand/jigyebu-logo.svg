@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 114" shape-rendering="crispEdges" role="img" aria-labelledby="logo-title">
+  <title id="logo-title">지계부</title>
+  <defs>
+    <path id="letter-ji" transform="translate(0 1)" d="M1 1h16v5h-6v2h1v2h2v2h2v2h2v5h-4v-2h-2v-2h-2v-2H8v2H6v2H4v2H0v-5h2v-2h2v-2h2V6H1zM20 0h4v21h-4z"/>
+    <path id="letter-gye" transform="translate(29)" d="M0 1h12v9h-1v4H8v3H6v2H1v-4h2v-2h2v-3h2V6H0zM16 0h4v22h-4v-7h-3v-4h3V8h-3V4h3zM22 0h4v22h-4z"/>
+    <path id="letter-bu" transform="translate(59 2)" fill-rule="evenodd" d="M2 0h4v3h13V0h4v13H2zM6 7v2h13V7zM0 15h25v4H15v4h-5v-4H0z"/>
+    <g id="letters">
+      <use href="#letter-ji"/>
+      <use href="#letter-gye"/>
+      <use href="#letter-bu"/>
+    </g>
+    <linearGradient id="lemon" gradientUnits="userSpaceOnUse" x2="0" y2="22">
+      <stop stop-color="#FFF7C3"/>
+      <stop offset=".46" stop-color="#FFE97F"/>
+      <stop offset=".46" stop-color="#FFD75A"/>
+      <stop offset="1" stop-color="#F9B884"/>
+    </linearGradient>
+    <linearGradient id="berry" gradientUnits="userSpaceOnUse" x2="0" y2="22">
+      <stop stop-color="#FFE3F5"/>
+      <stop offset=".46" stop-color="#FFBBDD"/>
+      <stop offset=".46" stop-color="#FF97C8"/>
+      <stop offset="1" stop-color="#F171AD"/>
+    </linearGradient>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x2="0" y2="23">
+      <stop stop-color="#E6FCFF"/>
+      <stop offset=".46" stop-color="#B5EFFC"/>
+      <stop offset=".46" stop-color="#82D4F8"/>
+      <stop offset="1" stop-color="#A6B1FF"/>
+    </linearGradient>
+    <pattern id="pixel-checks" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M0 0h2v2H0zM2 2h2v2H2z" fill="#FFFDF7"/>
+    </pattern>
+    <mask id="letter-mask" maskUnits="userSpaceOnUse" x="-2" y="-2" width="90" height="30">
+      <use href="#letters" fill="#fff"/>
+    </mask>
+    <path id="star" d="M-1-7h2v3h2v2h2v1h2v2H5v1H3v2H1v3h-2V4h-2V2h-2V1h-2v-2h2v-1h2v-2h2z"/>
+    <path id="coin" d="M8 0h13v2h4v3h3v4h2v13h-2v4h-3v3h-4v2H8v-2H4v-3H2v-4H0V9h2V5h2V2h4z"/>
+    <path id="ledger-window" d="M3 0h49v3h3v32h-3v3H3v-3H0V3h3z"/>
+    <path id="receipt" d="M0 0h29v29h-3v-2h-3v2h-3v-2h-3v2h-3v-2h-3v2H8v-2H5v2H0z"/>
+  </defs>
+
+  <!-- A folded ribbon ties the lettering and the stationery together. -->
+  <g stroke-linejoin="bevel" paint-order="stroke fill">
+    <path d="M16 52h11v-5h12v-4h16v-3h19v-3h63v3h12v5h12v7h7v12h-3v9h-7v6h-20v6h-19v4H58v-3H43v-6H29v-6H18v-8h-5v-8h3z" fill="#F587B9" stroke="#FFF28C" stroke-width="4" transform="translate(1 2)"/>
+    <path d="M16 52h11v-5h12v-4h16v-3h19v-3h63v3h12v5h12v7h7v12h-3v9h-7v6h-20v6h-19v4H58v-3H43v-6H29v-6H18v-8h-5v-8h3z" fill="#BCBEFF" stroke="#F56091" stroke-width="4"/>
+    <path d="M17 56h11v-5h14v-4h16v-4h30v-2h46v3h14v6h12v6h4v7h-4v8h-9v4h-16v6h-18v4H59v-3H46v-7H32v-6H21v-8h-4z" fill="url(#pixel-checks)" opacity=".45"/>
+    <path d="M24 72h9v4h14v4h14v3h24v3H59v-3H45v-4H31v-4h-7z" fill="#7991EE"/>
+    <path d="M64 99h12v-2h15v-2h15v-3h13v-3h11v-4h8v-5h6v-7h4v8h-5v6h-9v5h-12v4h-14v3H93v2H76v2H64z" fill="#FFCC5A" stroke="#F56091" stroke-width="4"/>
+    <path d="M66 100h10v-2h15v-2h15v-3h13v-3h11v-3h4v2h-3v3h-11v3h-13v3H92v2H77v2H66z" fill="#FFF5AD"/>
+  </g>
+
+  <!-- The props borrow their cues from the app's own ledger. -->
+  <g transform="translate(105 16) rotate(7 27 19)" stroke-linejoin="bevel" paint-order="stroke fill">
+    <use href="#ledger-window" x="2" y="3" fill="#F786B9" stroke="#FFF18B" stroke-width="7"/>
+    <use href="#ledger-window" fill="#DAF7FF" stroke="#F5689C" stroke-width="7"/>
+    <use href="#ledger-window" fill="#DAF7FF" stroke="#FFFDF3" stroke-width="4"/>
+    <use href="#ledger-window" fill="#DAF7FF" stroke="#3B62B8" stroke-width="1.5"/>
+    <path d="M3 1h49v3h2v7H1V4h2z" fill="#478FE4"/>
+    <path d="M5 3h39v1H5z" fill="#B9EEFF"/>
+    <path d="M46 5h3v3h-3zM50 5h3v3h-3z" fill="#FFF49C"/>
+    <path d="M5 15h45v17H5z" fill="#F8FCFF"/>
+    <path d="M11 17h2v2h2v2h-2v2h-2v-2H9v-2h2z" fill="#43AC95"/>
+    <path d="M9 27h6v2H9z" fill="#EC629A"/>
+    <path d="M19 19h10v2H19zM19 27h7v2h-7z" fill="#84B6EF"/>
+    <path d="M32 28h4v-4h4v-3h4v-4h3v3h-2v4h-4v3h-4v3h-5z" fill="#59BCEB"/>
+  </g>
+  <g transform="translate(69 15) rotate(-13 15 15)" stroke-linejoin="bevel" paint-order="stroke fill">
+    <use href="#coin" x="2" y="3" fill="#EB9A4D" stroke="#FFF294" stroke-width="7"/>
+    <use href="#coin" fill="#FFD957" stroke="#F5689C" stroke-width="7"/>
+    <use href="#coin" fill="#FFD957" stroke="#FFFDEF" stroke-width="4"/>
+    <use href="#coin" fill="#FFD957" stroke="#B97144" stroke-width="1.5"/>
+    <path d="M9 4h12v2h4v4h2v11h-2v4h-4v2H9v-2H5v-4H3V10h2V6h4z" fill="#FFF09C"/>
+    <path d="M8 6h6v2H9v3H6V8h2zM22 21h2v3h-2v2h-6v-2h4v-2h2z" fill="#FFFBE9"/>
+    <path d="M7 12h2v4h2v-3h2v-2h3v2h2v3h2v-4h2v5h-2v4h-3v-4h-2v-3h-1v3h-2v4H9v-4H7zM6 15h18v2H6z" fill="#C48245"/>
+  </g>
+  <g transform="translate(146 74) rotate(12 14 14)" stroke-linejoin="bevel" paint-order="stroke fill">
+    <use href="#receipt" x="1" y="2" fill="#F49CBA" stroke="#FFF28B" stroke-width="6"/>
+    <use href="#receipt" fill="#FFF9EC" stroke="#F5689C" stroke-width="6"/>
+    <use href="#receipt" fill="#FFF9EC" stroke="#FFFEF4" stroke-width="3"/>
+    <use href="#receipt" fill="#FFF9EC" stroke="#6258A7"/>
+    <path d="M3 4h23v3H3z" fill="#F59BBF"/>
+    <path d="M4 12h12v2H4zM4 17h9v2H4zM4 22h10v2H4zM21 12h4v2h-4zM21 17h4v2h-4z" fill="#93B9EE"/>
+    <path d="M20 22h6v3h-6z" fill="#ED74A6"/>
+  </g>
+
+  <!-- The three letter faces carry the candy palette of the sticker set. -->
+  <g transform="translate(25 45) scale(1.52)" stroke-linejoin="bevel" paint-order="stroke fill">
+    <use href="#letters" x="1" y="2.5" fill="#FFE47C" stroke="#FFE47C" stroke-width="10"/>
+    <use href="#letters" x="1" y="1" fill="#F66A9C" stroke="#F66A9C" stroke-width="9"/>
+    <use href="#letters" x=".5" y="1" fill="#FFFDF1" stroke="#FFFDF1" stroke-width="6"/>
+    <use href="#letters" x=".5" y="2" fill="#5A77CC" stroke="#304A92" stroke-width="2.5"/>
+    <use href="#letters" fill="#FFFBEF" stroke="#49377C" stroke-width="2"/>
+    <use href="#letter-ji" fill="url(#lemon)"/>
+    <use href="#letter-gye" fill="url(#berry)"/>
+    <use href="#letter-bu" fill="url(#sky)"/>
+    <g mask="url(#letter-mask)">
+      <path d="M-2 8h92v18H-2z" fill="url(#pixel-checks)" opacity=".23"/>
+      <path d="M2 3h14v1H2zM21 1h2v1h-2zM30 2h10v1H30zM46 1h2v1h-2zM52 1h2v1h-2zM62 5h19v1H62zM60 17h23v1H60z" fill="#FFFDF1"/>
+    </g>
+  </g>
+
+  <g stroke-linejoin="bevel" paint-order="stroke fill">
+    <use href="#star" transform="translate(20 43) scale(1.2)" fill="#FFEF8F" stroke="#F0609F" stroke-width="4"/>
+    <use href="#star" transform="translate(20 43) scale(1.08)" fill="#FFEF8F" stroke="#FFFBEF" stroke-width="2"/>
+    <use href="#star" transform="translate(20 43) scale(.55)" fill="#FFFFFF"/>
+    <use href="#star" transform="translate(170 39) scale(1.5)" fill="#F595C9" stroke="#F0609F" stroke-width="4"/>
+    <use href="#star" transform="translate(170 39) scale(1.35)" fill="#F8A7D2" stroke="#FFFBEF" stroke-width="2"/>
+    <use href="#star" transform="translate(170 39) scale(.65)" fill="#FFF4C5"/>
+    <use href="#star" transform="translate(135 91) scale(.87)" fill="#FFF38B" stroke="#F0609F" stroke-width="4"/>
+    <use href="#star" transform="translate(135 91) scale(.8)" fill="#FFF38B" stroke="#FFFBEF" stroke-width="2"/>
+    <use href="#star" transform="translate(135 91) scale(.42)" fill="#FFFFFF"/>
+    <use href="#star" transform="translate(51 25) scale(.63)" fill="#C5EFFF" stroke="#7698E0"/>
+    <use href="#star" transform="translate(91 10) scale(.67)" fill="#FFF09B" stroke="#DA82AD"/>
+    <use href="#star" transform="translate(178 66) scale(.58)" fill="#C6F6FF" stroke="#7C9AE4"/>
+    <use href="#star" transform="translate(43 88) scale(.66)" fill="#FFC2E0" stroke="#DF78AE"/>
+  </g>
+  <path d="M33 31h3v3h-3zM58 15h2v2h-2zM99 7h2v2h-2zM177 24h2v2h-2zM12 65h3v3h-3zM176 93h2v2h-2zM52 101h2v2h-2z" fill="#EE87B4"/>
+  <path d="M40 20h2v2h-2zM106 9h3v3h-3zM180 78h2v2h-2zM22 85h2v2h-2zM119 104h3v3h-3z" fill="#86C9F5"/>
+</svg>

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 48" shape-rendering="crispEdges" role="img" aria-labelledby="logo-title">
+  <title id="logo-title">지계부</title>
+  <defs>
+    <linearGradient id="title-face" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="23">
+      <stop stop-color="#FFFAD8"/>
+      <stop offset=".35" stop-color="#F3FFFF"/>
+      <stop offset=".45" stop-color="#CDF9FA"/>
+      <stop offset=".45" stop-color="#8CE2F9"/>
+      <stop offset=".79" stop-color="#92B9FF"/>
+      <stop offset="1" stop-color="#C9BEFF"/>
+    </linearGradient>
+    <linearGradient id="pink-face" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="23">
+      <stop stop-color="#FFF8D8"/>
+      <stop offset=".48" stop-color="#FFC9E6"/>
+      <stop offset=".48" stop-color="#FFA1CB"/>
+      <stop offset="1" stop-color="#EF78BB"/>
+    </linearGradient>
+    <linearGradient id="gold-face" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="22">
+      <stop stop-color="#FFF9CC"/>
+      <stop offset=".47" stop-color="#FFF0A3"/>
+      <stop offset=".47" stop-color="#FFDE6F"/>
+      <stop offset="1" stop-color="#F7AD5C"/>
+    </linearGradient>
+    <g id="title-letters">
+      <path id="gold-letter" transform="translate(0 1)" d="M1 1h16v5h-6v2h1v2h2v2h2v2h2v5h-4v-2h-2v-2h-2v-2H8v2H6v2H4v2H0v-5h2v-2h2v-2h2V6H1zM20 0h4v21h-4z"/>
+      <path id="pink-letter" transform="translate(29)" d="M0 1h12v9h-1v4H8v3H6v2H1v-4h2v-2h2v-3h2V6H0zM16 0h4v22h-4v-7h-3v-4h3V8h-3V4h3zM22 0h4v22h-4z"/>
+      <path transform="translate(59 2)" fill-rule="evenodd" d="M2 0h4v3h13V0h4v13H2zM6 7v2h13V7zM0 15h25v4H15v4h-5v-4H0z"/>
+    </g>
+    <mask id="letter-face-mask">
+      <use href="#title-letters" fill="white"/>
+    </mask>
+    <path id="pixel-star" d="M-1-6h2v3h2v2h3v2H3v2H1v3h-2V3h-2V1h-3v-2h3v-2h2z"/>
+  </defs>
+  <path d="M58 44h24v-1h17v-2h9v-3h6v-3h3v-3" fill="none" stroke="#8CD6F3" stroke-width="2"/>
+  <path d="M77 46h16v-1h12v-2h7v-2h4M108 38h5v-3h4" fill="none" stroke="#B6ACF4"/>
+  <path d="M103 42h4v-1h3v1h-3v1h-4z" fill="#FFF2A7"/>
+  <g transform="translate(8 10) scale(1.08)" stroke-linejoin="bevel" paint-order="stroke fill">
+    <use href="#title-letters" x="3" y="6" fill="#9CBAF3" stroke="#AEC9F9" stroke-width="5"/>
+    <use href="#title-letters" x="2" y="2" fill="#F3FBFF" stroke="#F3FBFF" stroke-width="6"/>
+    <use href="#title-letters" x="3" y="5" fill="#3B519C" stroke="#222F66" stroke-width="3"/>
+    <use href="#title-letters" x="2" y="3" fill="#536EC6" stroke="#222F66" stroke-width="3"/>
+    <use href="#title-letters" x="1" y="2" fill="#5AB6ED" stroke="#222F66" stroke-width="3"/>
+    <use href="#title-letters" fill="url(#title-face)" stroke="#222F66" stroke-width="3"/>
+    <use href="#gold-letter" fill="url(#gold-face)"/>
+    <use href="#pink-letter" fill="url(#pink-face)"/>
+    <g mask="url(#letter-face-mask)" fill="#FFFFFF">
+      <path d="M4 17h2v-3h2v-3h2V8h2V5h2V2h2V0h5v2h-2v3h-2v3h-2v3h-2v3h-2v3H9v3H4zM48 17h2v-4h2V9h2V5h2V1h4v4h-2v4h-2v4h-2v4h-2v4h-4zM66 19h3v-3h2v-4h2V8h2V4h4v4h-2v4h-2v4h-2v4h-2v3h-5z" opacity=".34"/>
+      <path d="M2 3h14v1H2zM21 1h2v1h-2zM30 2h10v1H30zM46 1h2v1h-2zM52 1h2v1h-2zM62 5h19v1H62zM60 17h23v1H60z"/>
+    </g>
+    <path d="M22 16h1v3h-1zM53 16h1v4h-1zM69 22h2v2h-2z" fill="#CBF5FD"/>
+  </g>
+  <g stroke-linejoin="bevel" paint-order="stroke fill">
+    <use href="#pixel-star" transform="translate(109 12) scale(1.4)" fill="#BDC9F5" stroke="#DFE6FF" stroke-width="2"/>
+    <use href="#pixel-star" transform="translate(108 10) scale(1.25)" fill="#FFE796" stroke="#526EB3"/>
+    <use href="#pixel-star" transform="translate(108 10) scale(.6)" fill="#FFFFEF"/>
+    <use href="#pixel-star" transform="translate(118 24) scale(.72)" fill="#C7F8FF" stroke="#7396D1"/>
+    <use href="#pixel-star" transform="translate(118 24) scale(.3)" fill="#FFFFFF"/>
+    <use href="#pixel-star" transform="translate(96 35) scale(.58)" fill="#FFF2B9" stroke="#6D81C2"/>
+    <use href="#pixel-star" transform="translate(37 7) scale(.64)" fill="#E8FAFF" stroke="#85A4E3"/>
+  </g>
+  <path d="M90 6h2v2h-2zM101 21h2v2h-2zM112 28h2v2h-2z" fill="#ADC4F5"/>
+  <path d="M119 5h2v2h-2zM23 6h2v2h-2z" fill="#A5DCF0"/>
+</svg>
